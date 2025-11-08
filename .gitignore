@@ -1,0 +1,14 @@
+data/*
+__pycache__/
+.ipynb_checkpoints
+*.nbconvert.ipynb
+logs/
+*.ckpt
+*.pt
+*.pth
+*.hdf5
+*.xlsx
+cse6242/
+!data/sample_*.csv
+notebooks/artifacts/*
+.DS_Store
