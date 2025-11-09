@@ -28,14 +28,10 @@ debugpy==1.8.16
 decorator==5.2.1
 defusedxml==0.7.1
 dill==0.4.0
-eccodes==2.43.0
-eccodeslib==2.44.0.5
-eckitlib==1.32.2.5
 executing==2.2.0
 faiss-cpu==1.12.0
 fastapi==0.121.0
 fastjsonschema==2.21.2
-fckitlib==0.14.0.5
 filelock==3.20.0
 findlibs==0.1.2
 fonttools==4.60.0
@@ -176,3 +172,4 @@ widgetsnbextension==4.0.14
 xarray==2025.9.0
 xxhash==3.6.0
 yarl==1.22.0
+gunicorn==22.0.0
