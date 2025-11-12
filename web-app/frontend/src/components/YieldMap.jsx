@@ -1,0 +1,148 @@
+import * as d3 from "d3";
+import { useEffect, useRef, useState } from "react";
+
+export default function YieldMap() {
+  const svgRef = useRef();
+  const [year, setYear] = useState(2010);
+  const [crop, setCrop] = useState("maize");
+
+  useEffect(() => {
+    const width = 960;
+    const height = 500;
+    const svg = d3.select(svgRef.current);
+    svg.selectAll("*").remove();
+
+    const projection = d3
+      .geoNaturalEarth1()
+      .scale(160)
+      .translate([width / 2, height / 1.8]);
+
+    const path = d3.geoPath().projection(projection);
+
+    // Load both geo and yield data
+    Promise.all([
+      d3.json("/data/world_countries.json"),
+      d3.csv("/data/country_crop_yield_aggregation.csv", d3.autoType),
+    ]).then(([geoData, yieldData]) => {
+      // Filter yield data for selected crop + year
+      const filtered = yieldData.filter(
+        (d) => d.crop === crop && d.year === year
+      );
+      console.log("Filtered data",filtered)
+
+      // Create lookup for yield by country code
+      const yieldMap = new Map(filtered.map((d) => [d.iso_a3, d.yield]));
+
+     // Compute quantile scale based on yield values
+    const yieldValues = filtered.map(d => d.yield).filter(y => y != null && y > 0);
+    console.log("Yield range:", d3.min(yieldValues), d3.max(yieldValues));
+    console.log("Yield values:",yieldValues)
+    const quantiles = [0.25, 0.5, 0.75, 0.9, 0.99].map(q => d3.quantile(yieldValues, q));
+    console.log("Quantiles:", quantiles);
+
+      // Optionally clip extreme outliers (top 2%)
+      const lower = d3.quantile(yieldValues, 0.02);
+      const upper = d3.quantile(yieldValues, 0.98);
+      console.log("99th percentile",d3.quantile(yieldValues,0.99))
+      console.log("95th percentile",d3.quantile(yieldValues,0.95))
+
+      
+
+    const color = d3.scaleSequentialLog()
+    .domain([lower,upper]) 
+    .interpolator(d3.interpolateYlOrRd);
+
+      svg
+        .selectAll(".country")
+        .data(geoData.features)
+        .join("path")
+        .attr("class", "country")
+        .attr("d", path)
+        .attr("fill", (d) => {
+          const val = yieldMap.get(d.properties.ISO_A3);
+          return val != null ? color(val) : "#e5e7eb";
+        })
+        .attr("stroke", "black")
+        .attr("stroke-width", 0.8)
+        .on("mouseover", function (event, d) {
+          const val = yieldMap.get(d.properties.ISO_A3);
+          d3.select(this).attr("stroke-width", 1.5);
+          svg
+            .append("text")
+            .attr("id", "tooltip")
+            .attr("x", 10)
+            .attr("y", 25)
+            .text(`${d.properties.ADMIN}: ${val ? val.toFixed(2) : "N/A"}`)
+            .attr("font-size", 14);
+        })
+        .on("mouseout", function () {
+          d3.select(this).attr("stroke-width", 0.5);
+          svg.select("#tooltip").remove();
+        });
+
+      // Add color legend
+      const legendWidth = 200;
+      const legendHeight = 10;
+
+      const defs = svg.append("defs");
+      const linearGradient = defs
+        .append("linearGradient")
+        .attr("id", "legend-gradient");
+
+      linearGradient
+        .selectAll("stop")
+        .data(
+          d3.ticks(0, 1, 10).map((t) => ({
+            offset: `${t * 100}%`,
+            color: color(color.domain()[0] + t * (color.domain()[1] - color.domain()[0])),
+          }))
+        )
+        .join("stop")
+        .attr("offset", (d) => d.offset)
+        .attr("stop-color", (d) => d.color);
+
+      svg
+        .append("rect")
+        .attr("x", 20)
+        .attr("y", height - 30)
+        .attr("width", legendWidth)
+        .attr("height", legendHeight)
+        .style("fill", "url(#legend-gradient)");
+
+      svg
+        .append("text")
+        .attr("x", 20)
+        .attr("y", height - 35)
+        .attr("font-size", 12)
+        .text(`Yield (${crop}, ${year})`);
+    });
+  }, [year, crop]);
+
+  return (
+    <div style={{ textAlign: "center" }}>
+      <div style={{ marginBottom: "10px" }}>
+        <label>
+          Crop:
+          <select value={crop} onChange={(e) => setCrop(e.target.value)}>
+            <option value="maize">Maize</option>
+            <option value="wheat">Wheat</option>
+            <option value="rice">Rice</option>
+            <option value="soybean">Soybean</option>
+          </select>
+        </label>
+        <label style={{ marginLeft: "20px" }}>
+          Year:
+          <input
+            type="range"
+            min="2010"
+            max="2030"
+            value={year}
+            onChange={(e) => setYear(+e.target.value)}
+          />
+          <span>{year}</span>
+        </label>
+      </div>
+      <svg ref={svgRef} width={960} height={500}></svg>
+    </div>
+  );
+}
