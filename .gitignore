@@ -12,3 +12,12 @@ cse6242/
 !data/sample_*.csv
 notebooks/artifacts/*
 .DS_Store
+
+# Elastic Beanstalk Files
+.elasticbeanstalk/*
+!.elasticbeanstalk/*.cfg.yml
+!.elasticbeanstalk/*.global.yml
+*.tar
+fastapi.tar
+.ebignore
+.ebextensions/
