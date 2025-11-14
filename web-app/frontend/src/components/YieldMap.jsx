@@ -5,85 +5,194 @@ export default function YieldMap() {
   const svgRef = useRef();
   const [year, setYear] = useState(2010);
   const [crop, setCrop] = useState("maize");
+  const [allPointData, setAllPointData] = useState([]);
   const [pointData, setPointData] = useState([]);
 
-useEffect(() => {
-  async function fetchPoints() {
-    try {
-      const url = `http://localhost:8000/api/yield_points?crop=${crop}&year=${year}`;
-      console.log("Fetching:", url);
 
-      const res = await fetch(url);
+
+  useEffect(() => {
+  async function fetchAll() {
+    try {
+      const res = await fetch("http://localhost:8000/api/yield_points_all"); 
+      // <-- NEW endpoint that returns ALL crop+year yield points
       const data = await res.json();
 
-      console.log("Received pointData:", data);
-      console.log("Number of points:", data.length);
-
-      setPointData(data);
+      console.log("Fetched ALL data:", data.length);
+      setAllPointData(data);
     } catch (err) {
-      console.error("Error fetching point data:", err);
+      console.error("Error fetching all points:", err);
     }
   }
 
-  fetchPoints();
-}, [crop, year]);
+  fetchAll();
+}, []);
 
 useEffect(() => {
-  const width = 960;
-  const height = 500;
-  const svg = d3.select(svgRef.current);
-  svg.selectAll("*").remove();
+  if (allPointData.length === 0) return;
 
-  const projection = d3
-    .geoNaturalEarth1()
+  const filtered = allPointData.filter(
+    (d) => d.crop === crop && d.year === year
+  );
+
+  console.log(`Filtered ${filtered.length} points for ${crop} ${year}`);
+  setPointData(filtered);
+}, [crop, year, allPointData]);
+
+
+useEffect(() => {
+  const scale_factor = 1.6;
+  const width = 960*scale_factor;
+  const height = 500*scale_factor;
+  const svg = d3.select(svgRef.current);
+
+  const projection = d3.geoNaturalEarth1()
     .scale(160)
     .translate([width / 2, height / 1.8]);
 
   const path = d3.geoPath().projection(projection);
-  // -----------------------------
-  // 1. LOAD WORLD MAP (GEOJSON)
-  // -----------------------------
+
+  // Load GEOJSON 
   d3.json("/data/world_countries.json").then((geoData) => {
-    // Draw simple, light-grey countries
     svg
-      .selectAll(".country")
+      .append("g")
+      .attr("class", "map-layer")
+      .selectAll("path")
       .data(geoData.features)
       .join("path")
-      .attr("class", "country")
       .attr("d", path)
-      .attr("fill", "#e5e7eb") // light grey
+      .attr("fill", "#e5e7eb")
       .attr("stroke", "black")
       .attr("stroke-width", 0.7);
 
-    // ---------------------------------------
-    // 2. POINT-BASED COLOR SCALE (lat/lon)
-    // ---------------------------------------
-    const pointValues = pointData.map((d) => d.yield).filter((y) => y > 0);
-    console.log("pointValues",pointValues)
-    if (pointValues.length === 0) return;
-
-    const lower = d3.quantile(pointValues, 0.02);
-    const upper = d3.quantile(pointValues, 0.98);
-
-    const color = d3.scaleSequentialLog()
-      .domain([lower, upper])
-      .interpolator(d3.interpolateYlOrRd);
-
-    // -----------------------------
-    // 3. DRAW LAT/LON YIELD POINTS
-    // -----------------------------
-    svg
-      .selectAll(".yield-point")
-      .data(pointData)
-      .join("circle")
-      .attr("class", "yield-point")
-      .attr("cx", (d) => projection([d.lon, d.lat])[0])
-      .attr("cy", (d) => projection([d.lon, d.lat])[1])
-      .attr("r", 1.5)
-      .attr("fill", (d) => color(d.yield))
-      .attr("opacity", 0.7);
+    // Create layer for dynamic points
+    svg.append("g").attr("class", "points-layer");
   });
-}, [year, crop, pointData]);
+}, []); 
+
+useEffect(() => {
+  if (!pointData || pointData.length === 0) return;
+
+  const svg = d3.select(svgRef.current);
+  const pointsLayer = svg.select(".points-layer");
+
+  const projection = d3.geoNaturalEarth1()
+    .scale(160)
+    .translate([960 / 2, 500 / 1.8]);
+
+  // Build color scale
+  const yields = pointData.map((d) => d.yield).filter((y) => y > 0);
+
+  const lower = d3.quantile(yields, 0.02);
+  const upper = d3.quantile(yields, 0.98);
+
+  const color = d3.scaleSequentialLog()
+    .domain([lower, upper])
+    .interpolator(d3.interpolateYlOrRd);
+
+  // Update circles only
+  pointsLayer
+  .selectAll("rect")
+  .data(pointData)
+  .join("rect")
+  .attr("x", (d) => projection([d.lon - 1, d.lat + 1])[0])   // top-left corner
+  .attr("y", (d) => projection([d.lon - 1, d.lat + 1])[1])
+  .attr("width", (d) => {
+    const [x1, y1] = projection([d.lon - 1, d.lat + 1]);
+    const [x2, y2] = projection([d.lon + 1, d.lat - 1]);
+    return Math.abs(x2 - x1);
+  })
+  .attr("height", (d) => {
+    const [x1, y1] = projection([d.lon - 1, d.lat + 1]);
+    const [x2, y2] = projection([d.lon + 1, d.lat - 1]);
+    return Math.abs(y2 - y1);
+  })
+  .attr("fill", (d) => color(d.yield))
+  .attr("opacity", 0.75);
+
+  pointsLayer.raise();
+
+}, [pointData, crop, year]);
+
+
+
+
+// useEffect(() => {
+//   async function fetchPoints() {
+//     try {
+//       const url = `http://localhost:8000/api/yield_points?crop=${crop}&year=${year}`;
+//       console.log("Fetching:", url);
+
+//       const res = await fetch(url);
+//       const data = await res.json();
+
+//       console.log("Received pointData:", data);
+//       console.log("Number of points:", data.length);
+
+//       setPointData(data);
+//     } catch (err) {
+//       console.error("Error fetching point data:", err);
+//     }
+//   }
+
+//   fetchPoints();
+// }, [crop, year]);
+
+// useEffect(() => {
+//   const width = 960;
+//   const height = 500;
+//   const svg = d3.select(svgRef.current);
+//   svg.selectAll("*").remove();
+
+//   const projection = d3
+//     .geoNaturalEarth1()
+//     .scale(160)
+//     .translate([width / 2, height / 1.8]);
+
+//   const path = d3.geoPath().projection(projection);
+//   // -----------------------------
+//   // 1. LOAD WORLD MAP (GEOJSON)
+//   // -----------------------------
+//   d3.json("/data/world_countries.json").then((geoData) => {
+//     // Draw simple, light-grey countries
+//     svg
+//       .selectAll(".country")
+//       .data(geoData.features)
+//       .join("path")
+//       .attr("class", "country")
+//       .attr("d", path)
+//       .attr("fill", "#e5e7eb") // light grey
+//       .attr("stroke", "black")
+//       .attr("stroke-width", 0.7);
+
+//     // ---------------------------------------
+//     // 2. POINT-BASED COLOR SCALE (lat/lon)
+//     // ---------------------------------------
+//     const pointValues = pointData.map((d) => d.yield).filter((y) => y > 0);
+//     console.log("pointValues",pointValues)
+//     if (pointValues.length === 0) return;
+
+//     const lower = d3.quantile(pointValues, 0.02);
+//     const upper = d3.quantile(pointValues, 0.98);
+
+//     const color = d3.scaleSequentialLog()
+//       .domain([lower, upper])
+//       .interpolator(d3.interpolateYlOrRd);
+
+//     // -----------------------------
+//     // 3. DRAW LAT/LON YIELD POINTS
+//     // -----------------------------
+//     svg
+//       .selectAll(".yield-point")
+//       .data(pointData)
+//       .join("circle")
+//       .attr("class", "yield-point")
+//       .attr("cx", (d) => projection([d.lon, d.lat])[0])
+//       .attr("cy", (d) => projection([d.lon, d.lat])[1])
+//       .attr("r", 1.5)
+//       .attr("fill", (d) => color(d.yield))
+//       .attr("opacity", 0.7);
+//   });
+// }, [year, crop, pointData]);
 
     // Load both geo and yield data
     /*Promise.all([

@@ -38,23 +38,30 @@ def get_db():
     finally:
         db.close()
 
+
+@app.get("/api/yield_points_all")
+def get_all_points(db: Session = Depends(get_db)):
+    rows = db.execute(
+        text("SELECT crop, year, lat, lon, yield FROM crop_climate_combined_idw_bilinear_web_app")
+    ).fetchall()
+
+    return [
+        {
+            "crop": r[0],
+            "year": r[1],
+            "lat": r[2],
+            "lon": r[3],
+            "yield": r[4],
+        }
+        for r in rows
+    ]
+
 @app.get("/api/yield_points")
 def get_yield_points(crop: str, year: int, db: Session = Depends(get_db)):
-    '''
     query = text("""
-        SELECT latitude, longitude, value
-        FROM crop_climate_combined_idw_bilinear
+        SELECT lat, lon, yield
+        FROM crop_climate_combined_idw_bilinear_web_app
         WHERE crop = :crop AND year = :year
-    """)
-    '''
-    query = text("""
-        SELECT 
-            ROUND((latitude::numeric)/2)*2 AS lat,
-            ROUND((longitude::numeric)/2)*2 AS lon,
-            AVG(value) AS yield
-        FROM crop_climate_combined_idw_bilinear
-        WHERE crop = :crop AND year = :year
-        GROUP BY lat, lon
     """)
 
     rows = db.execute(query, {"crop": crop, "year": year}).fetchall()
