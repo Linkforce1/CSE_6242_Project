@@ -60,14 +60,17 @@ useEffect(() => {
       .data(geoData.features)
       .join("path")
       .attr("d", path)
-      .attr("fill", "#e5e7eb")
-      .attr("stroke", "black")
+      .attr("fill", "#f3f4f6")
+      .attr("stroke", "#6b7280")
       .attr("stroke-width", 0.7);
 
     // Create layer for dynamic points
     svg.append("g").attr("class", "points-layer");
   });
 }, []); 
+
+
+
 
 useEffect(() => {
   if (!pointData || pointData.length === 0) return;
@@ -87,7 +90,7 @@ useEffect(() => {
 
   const color = d3.scaleSequentialLog()
     .domain([lower, upper])
-    .interpolator(d3.interpolateYlOrRd);
+    .interpolator(d3.interpolateYlGn);
 
   // Update circles only
   pointsLayer
@@ -114,7 +117,34 @@ useEffect(() => {
 }, [pointData, crop, year]);
 
 
-
+  return (
+    <div style={{ textAlign: "center" }}>
+      <div style={{ marginBottom: "10px" }}>
+        <label>
+          Crop:
+          <select value={crop} onChange={(e) => setCrop(e.target.value)}>
+            <option value="maize">Maize</option>
+            <option value="wheat">Wheat</option>
+            <option value="rice">Rice</option>
+            <option value="soybean">Soybean</option>
+          </select>
+        </label>
+        <label style={{ marginLeft: "20px" }}>
+          Year:
+          <input
+            type="range"
+            min="2010"
+            max="2030"
+            value={year}
+            onChange={(e) => setYear(+e.target.value)}
+          />
+          <span>{year}</span>
+        </label>
+      </div>
+      <svg ref={svgRef} width={960} height={500}></svg>
+    </div>
+  );
+}
 
 // useEffect(() => {
 //   async function fetchPoints() {
@@ -291,31 +321,3 @@ useEffect(() => {
     });
   }, [year, crop]);*/
 
-  return (
-    <div style={{ textAlign: "center" }}>
-      <div style={{ marginBottom: "10px" }}>
-        <label>
-          Crop:
-          <select value={crop} onChange={(e) => setCrop(e.target.value)}>
-            <option value="maize">Maize</option>
-            <option value="wheat">Wheat</option>
-            <option value="rice">Rice</option>
-            <option value="soybean">Soybean</option>
-          </select>
-        </label>
-        <label style={{ marginLeft: "20px" }}>
-          Year:
-          <input
-            type="range"
-            min="2010"
-            max="2030"
-            value={year}
-            onChange={(e) => setYear(+e.target.value)}
-          />
-          <span>{year}</span>
-        </label>
-      </div>
-      <svg ref={svgRef} width={960} height={500}></svg>
-    </div>
-  );
-}
