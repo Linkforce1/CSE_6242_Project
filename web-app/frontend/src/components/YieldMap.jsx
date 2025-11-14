@@ -40,9 +40,9 @@ useEffect(() => {
 
 
 useEffect(() => {
-  const scale_factor = 1.6;
-  const width = 960*scale_factor;
-  const height = 500*scale_factor;
+
+  const width = 960;
+  const height = 500;
   const svg = d3.select(svgRef.current);
 
   const projection = d3.geoNaturalEarth1()
