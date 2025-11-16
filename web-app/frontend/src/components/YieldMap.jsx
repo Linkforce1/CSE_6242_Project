@@ -2,13 +2,16 @@ import * as d3 from "d3";
 import { useEffect, useRef, useState } from "react";
 import { geoRobinson } from "d3-geo-projection";
 
-export default function YieldMap() {
+export default function YieldMap({ crop, year }) {
   const svgRef = useRef();
-  const [year, setYear] = useState(2010);
-  const [crop, setCrop] = useState("maize");
+  //const [year, setYear] = useState(2010);
+  //const [crop, setCrop] = useState("maize");
   const [allPointData, setAllPointData] = useState([]);
   const [pointData, setPointData] = useState([]);
 
+// -------------------------------
+  // 1. Fetch ALL points once
+  // -------------------------------
   useEffect(() => {
   async function fetchAll() {
     try {
@@ -26,6 +29,9 @@ export default function YieldMap() {
   fetchAll();
 }, []);
 
+// -------------------------------
+  // 2. Filter based on crop + year
+  // -------------------------------
 useEffect(() => {
   if (allPointData.length === 0) return;
 
@@ -42,18 +48,16 @@ const baseProjection = geoRobinson()
   .scale(172)
   .translate([width / 2.3, height / 1.6]);
 
+  // -------------------------------
+// 3. Draw static basemap
+// -------------------------------
 useEffect(() => {
 
   //const width = 960;
   //const height = 500;
   const svg = d3.select(svgRef.current);
-
-  /*const projection = d3.geoNaturalEarth1()
-    .scale(200)
-    .translate([width / 2, height / 1.6]);*/
   const projection = baseProjection
   const path = d3.geoPath().projection(projection);
-
   // Load GEOJSON 
   d3.json("/data/world_countries.json").then((geoData) => {
     svg
@@ -73,6 +77,9 @@ useEffect(() => {
   });
 }, []); 
 
+// -------------------------------
+  // 4. Draw rectangle-based heatmap
+  // -------------------------------
 useEffect(() => {
   if (!pointData || pointData.length === 0) return;
 
@@ -85,14 +92,6 @@ useEffect(() => {
     .attr("stdDeviation", 2);   // adjust for more/less blur
   const pointsLayer = svg.select(".points-layer");
   const projection = baseProjection;
-
-  /*const projection = d3.geoNaturalEarth1()
-    .scale(200)
-    .translate([960 / 2, 500 / 1.6]);
-  const projection = geoRobinson()
-  .scale(172)
-  .translate([960 / 2.3, 500 / 1.6]);*/
-
   // Build color scale
   const yields = pointData.map((d) => d.yield).filter((y) => y > 0);
 
@@ -130,7 +129,8 @@ useEffect(() => {
 
 
   return (
-    <div style={{ textAlign: "center" }}>
+    <svg ref={svgRef} width={960} height={500}></svg>
+    /*<div style={{ textAlign: "center" }}>
       <div style={{ marginBottom: "10px" }}>
         <label>
           Crop:
@@ -154,7 +154,7 @@ useEffect(() => {
         </label>
       </div>
       <svg ref={svgRef} width={960} height={500}></svg>
-    </div>
+    </div>*/
   );
 }
 

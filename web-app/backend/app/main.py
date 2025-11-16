@@ -118,3 +118,45 @@ def get_country_timeseries(country: str, crop: str, db: Session = Depends(get_db
         {"year": r[0], "total_yield": float(r[1])}
         for r in rows
     ]
+
+@app.get("/api/model_results")
+def get_model_results(crop: str, model:str = "LSTM" ,db: Session = Depends(get_db)):
+    """
+    Returns model prediction results for forecasted crop yields from 2021-2030
+    given a particular crop and model. Model is defaulted to the Deep Learning 
+    LSTM Model.
+    """
+    query = text("""
+        SELECT crop, year, lat, lon, prediction
+        FROM model_results_aggregation
+        WHERE crop= :crop AND model= :model
+                 """)
+    
+    rows = db.execute(query,{"crop": crop, "model": model}).fetchall()
+    
+    return [
+        {
+            "crop": r[0],
+            "year": r[1],
+            "lat": r[2],
+            "lon": r[3],
+            "prediction": r[4],
+        }
+        for r in rows
+    ]
+@app.get("/api/get_countries")
+def get_all_countries(db: Session = Depends(get_db)):
+    """
+    Returns a sorted list of all distinct country names from the database.
+    """
+    query = text("""
+        SELECT DISTINCT country
+        FROM country_crop_yield_aggregation
+        WHERE country IS NOT NULL
+        ORDER BY country;
+    """)
+    rows = db.execute(query).fetchall()
+
+    # Return as a Python list
+    return [row[0] for row in rows]
+    
