@@ -98,3 +98,23 @@ def get_top_countries(crop: str, year: int, limit: int = 5, db: Session = Depend
         }
         for r in rows
     ]
+
+@app.get("/api/country_timeseries")
+def get_country_timeseries(country: str, crop: str, db: Session = Depends(get_db)):
+    """
+    Returns time series yield for a specific country + crop.
+    Includes historical + forecast if available.
+    """
+    query = text("""
+        SELECT year, yield
+        FROM country_crop_yield_aggregation
+        WHERE country = :country AND crop = :crop
+        ORDER BY year ASC
+    """)
+
+    rows = db.execute(query, {"country": country, "crop": crop}).fetchall()
+
+    return [
+        {"year": r[0], "total_yield": float(r[1])}
+        for r in rows
+    ]
