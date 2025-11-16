@@ -1,5 +1,6 @@
 import * as d3 from "d3";
 import { useEffect, useRef, useState } from "react";
+import { geoRobinson } from "d3-geo-projection";
 
 export default function YieldMap() {
   const svgRef = useRef();
@@ -7,8 +8,6 @@ export default function YieldMap() {
   const [crop, setCrop] = useState("maize");
   const [allPointData, setAllPointData] = useState([]);
   const [pointData, setPointData] = useState([]);
-
-
 
   useEffect(() => {
   async function fetchAll() {
@@ -33,22 +32,26 @@ useEffect(() => {
   const filtered = allPointData.filter(
     (d) => d.crop === crop && d.year === year
   );
-
   console.log(`Filtered ${filtered.length} points for ${crop} ${year}`);
   setPointData(filtered);
 }, [crop, year, allPointData]);
 
+const width = 960;
+const height = 500;
+const baseProjection = geoRobinson()
+  .scale(172)
+  .translate([width / 2.3, height / 1.6]);
 
 useEffect(() => {
 
-  const width = 960;
-  const height = 500;
+  //const width = 960;
+  //const height = 500;
   const svg = d3.select(svgRef.current);
 
-  const projection = d3.geoNaturalEarth1()
-    .scale(160)
-    .translate([width / 2, height / 1.8]);
-
+  /*const projection = d3.geoNaturalEarth1()
+    .scale(200)
+    .translate([width / 2, height / 1.6]);*/
+  const projection = baseProjection
   const path = d3.geoPath().projection(projection);
 
   // Load GEOJSON 
@@ -62,37 +65,45 @@ useEffect(() => {
       .attr("d", path)
       .attr("fill", "#f3f4f6")
       .attr("stroke", "#6b7280")
-      .attr("stroke-width", 0.7);
+      .attr("stroke-width", 0.7)
+      .attr("shape-rendering", "crispEdges");  ;
 
     // Create layer for dynamic points
     svg.append("g").attr("class", "points-layer");
   });
 }, []); 
 
-
-
-
 useEffect(() => {
   if (!pointData || pointData.length === 0) return;
 
   const svg = d3.select(svgRef.current);
+    // Add Gaussian blur filter
+  svg.append("defs")
+    .append("filter")
+    .attr("id", "blur-filter")
+    .append("feGaussianBlur")
+    .attr("stdDeviation", 2);   // adjust for more/less blur
   const pointsLayer = svg.select(".points-layer");
+  const projection = baseProjection;
 
-  const projection = d3.geoNaturalEarth1()
-    .scale(160)
-    .translate([960 / 2, 500 / 1.8]);
+  /*const projection = d3.geoNaturalEarth1()
+    .scale(200)
+    .translate([960 / 2, 500 / 1.6]);
+  const projection = geoRobinson()
+  .scale(172)
+  .translate([960 / 2.3, 500 / 1.6]);*/
 
   // Build color scale
   const yields = pointData.map((d) => d.yield).filter((y) => y > 0);
 
-  const lower = d3.quantile(yields, 0.02);
-  const upper = d3.quantile(yields, 0.98);
+  const lower = d3.quantile(yields, 0.01);
+  const upper = d3.quantile(yields, 1);
 
   const color = d3.scaleSequentialLog()
     .domain([lower, upper])
     .interpolator(d3.interpolateYlGn);
 
-  // Update circles only
+  // Update rectangles only
   pointsLayer
   .selectAll("rect")
   .data(pointData)
@@ -110,7 +121,8 @@ useEffect(() => {
     return Math.abs(y2 - y1);
   })
   .attr("fill", (d) => color(d.yield))
-  .attr("opacity", 0.75);
+  .attr("opacity", 0.75)
+  .attr("filter", "url(#blur-filter)");
 
   pointsLayer.raise();
 

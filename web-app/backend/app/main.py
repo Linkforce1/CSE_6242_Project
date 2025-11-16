@@ -38,7 +38,6 @@ def get_db():
     finally:
         db.close()
 
-
 @app.get("/api/yield_points_all")
 def get_all_points(db: Session = Depends(get_db)):
     rows = db.execute(
@@ -71,6 +70,31 @@ def get_yield_points(crop: str, year: int, db: Session = Depends(get_db)):
             "lat": r[0],
             "lon": r[1],
             "yield": r[2],
+        }
+        for r in rows
+    ]
+
+@app.get("/api/top_countries")
+def get_top_countries(crop: str, year: int, limit: int = 5, db: Session = Depends(get_db)):
+    """
+    Returns the top N countries by total yield for a given crop + year.
+    Uses pre-aggregated table for fast lookup.
+    """
+    query = text("""
+        SELECT country, country_code, yield
+        FROM country_crop_yield_aggregation
+        WHERE crop = :crop AND year = :year
+        ORDER BY yield DESC
+        LIMIT :limit
+    """)
+
+    rows = db.execute(query, {"crop": crop, "year": year, "limit": limit}).fetchall()
+
+    return [
+        {
+            "country": r[0],
+            "country_code": r[1],
+            "total_yield": float(r[2]),
         }
         for r in rows
     ]

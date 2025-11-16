@@ -173,3 +173,4 @@ xarray==2025.9.0
 xxhash==3.6.0
 yarl==1.22.0
 gunicorn==22.0.0
+shapely>=2.0

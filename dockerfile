@@ -24,7 +24,6 @@ RUN pip install --upgrade pip wheel setuptools && \
 
 # Copy the app
 COPY ./web-app/backend/app ./app
-#COPY ./web-app/backend ./app
 
 
 # Expose port
