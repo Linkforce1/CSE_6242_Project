@@ -12,6 +12,7 @@ cse6242/
 !data/sample_*.csv
 notebooks/artifacts/*
 .DS_Store
+.Rhistory
 
 # Elastic Beanstalk Files
 .elasticbeanstalk/*
