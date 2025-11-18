@@ -31,7 +31,7 @@ To run the entire application the following software and resources must be downl
       - user: (username listed above)
       - password: (password listed above)
 
-    IMPORTANT NOTE: In order to connect to the database, your IP must be whitelsited. Please reach out to nirmalfrancisxavier@gatech.edu
+    IMPORTANT NOTE: In order to connect to the database, your IP must be whitelsited. Please reach out to nirmalfrancisxavier@gatech.edu to get your IP whitelisted.
 
     To verify a connection to the database, you may do this through your choice of database GUI application or you may do so through the terminal/command line. We highly recommend using DBeaver as a GUI application to verify connection to the database (Download instructions can be found here: https://dbeaver.io/download/)
 
