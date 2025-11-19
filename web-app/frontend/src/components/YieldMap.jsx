@@ -2,7 +2,7 @@ import * as d3 from "d3";
 import { useEffect, useRef, useState } from "react";
 import { geoRobinson } from "d3-geo-projection";
 
-export default function YieldMap({ crop, year }) {
+export default function YieldMap({crop, year, model}) {
   const svgRef = useRef();
   //const [year, setYear] = useState(2010);
   //const [crop, setCrop] = useState("maize");
@@ -10,7 +10,7 @@ export default function YieldMap({ crop, year }) {
   const [pointData, setPointData] = useState([]);
 
 // -------------------------------
-  // 1. Fetch ALL points once
+  // 1. Fetch ALL historical points once
   // -------------------------------
   useEffect(() => {
   async function fetchAll() {
@@ -30,17 +30,52 @@ export default function YieldMap({ crop, year }) {
 }, []);
 
 // -------------------------------
-  // 2. Filter based on crop + year
-  // -------------------------------
+// Fetch ALL prediction results for selected crop+model
+// -------------------------------
+const [allPredictions, setAllPredictions] = useState([]);
 useEffect(() => {
-  if (allPointData.length === 0) return;
+  async function fetchPred() {
+    try {
+      const url = `http://localhost:8000/api/model_results?crop=${crop}&model=${model}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      console.log("Fetched ALL predictions:", data.length);
+      setAllPredictions(data);
+    } catch (err) {
+      console.error("Error fetching predictions:", err);
+    }
+  }
+  fetchPred();
+}, [crop, model]);
 
-  const filtered = allPointData.filter(
-    (d) => d.crop === crop && d.year === year
-  );
-  console.log(`Filtered ${filtered.length} points for ${crop} ${year}`);
-  setPointData(filtered);
-}, [crop, year, allPointData]);
+
+//Filtering
+useEffect(() => {
+  if (year >= 2021) {
+    // Future  use model predictions
+    const pred = allPredictions.filter(
+      (d) => d.crop === crop && d.year === year
+    );
+
+    console.log(`Filtered ${pred.length} prediction points`);
+    setPointData(
+      pred.map((p) => ({
+        lat: p.lat,
+        lon: p.lon,
+        yield: p.prediction // <-- NOTE: unified field
+      }))
+    );
+  } else {
+    // Historical years → use actual data
+    const hist = allPointData.filter(
+      (d) => d.crop === crop && d.year === year
+    );
+
+    setPointData(hist);
+  }
+}, [crop, year, allPointData, allPredictions]);
+
+
 
 const width = 960;
 const height = 500;

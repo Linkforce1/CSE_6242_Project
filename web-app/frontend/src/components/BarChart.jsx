@@ -7,8 +7,13 @@ const BarChart = ({ crop, year, limit}) => {
   useEffect(() => {
     if (!crop || !year) return;
 
-    const url = `http://localhost:8000/api/top_countries?crop=${crop}&year=${year}&limit=${limit}`;
-
+    //const url = `http://localhost:8000/api/top_countries?crop=${crop}&year=${year}&limit=${limit}`;
+    let url = "";
+    if (year <= 2020) {
+      url = `http://localhost:8000/api/top_countries?crop=${crop}&year=${year}&limit=${limit}`;
+    } else {
+      url = `http://localhost:8000/api/top_countries_predictions?crop=${crop}&year=${year}&limit=${limit}`;
+    }
     fetch(url)
       .then((res) => res.json())
       .then((data) => renderChart(data));

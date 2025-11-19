@@ -99,6 +99,32 @@ def get_top_countries(crop: str, year: int, limit: int = 5, db: Session = Depend
         for r in rows
     ]
 
+@app.get("/api/top_countries_predictions")
+def get_top_countries_predictions(crop: str, year: int, limit: int = 5, db: Session = Depends(get_db)):
+    """
+    Returns the top N countries by total predicted yield for a given crop + year 
+    from future predictions table.
+    """
+    query = text("""
+        SELECT country_name, sum(prediction) as total_yield
+        FROM crop_yield_predictions_w_ctry
+        WHERE crop = :crop AND year = :year AND TRIM(country_name) <> ''
+        GROUP BY country_name
+        ORDER BY total_yield DESC
+        LIMIT :limit
+    """)
+
+    rows = db.execute(query, {"crop": crop, "year": year, "limit": limit}).fetchall()
+
+    return [
+        {
+            "country": r[0],
+            "total_yield": float(r[1]),
+        }
+        for r in rows
+    ]
+
+
 @app.get("/api/country_timeseries")
 def get_country_timeseries(country: str, crop: str, db: Session = Depends(get_db)):
     """
@@ -120,16 +146,16 @@ def get_country_timeseries(country: str, crop: str, db: Session = Depends(get_db
     ]
 
 @app.get("/api/model_results")
-def get_model_results(crop: str, model:str = "LSTM" ,db: Session = Depends(get_db)):
+def get_model_results(crop: str ,db: Session = Depends(get_db)):
     """
     Returns model prediction results for forecasted crop yields from 2021-2030
     given a particular crop and model. Model is defaulted to the Deep Learning 
     LSTM Model.
     """
     query = text("""
-        SELECT crop, year, lat, lon, prediction
-        FROM model_results_aggregation
-        WHERE crop= :crop AND model= :model
+        SELECT crop, year, latitude, longitude, prediction
+        FROM crop_yield_predictions
+        WHERE crop= :crop AND model= :model AND year > 2020
                  """)
     
     rows = db.execute(query,{"crop": crop, "model": model}).fetchall()

@@ -16,6 +16,7 @@ function App() {
   const [barLimit, setBarLimit] = useState(5);
   // Toggle dropdown
 const [countryDropdownOpen, setCountryDropdownOpen] = useState(false);
+const [selectedModel, setSelectedModel] = useState("LSTM");
 
   useEffect(() => {
   async function loadCountries() {
@@ -39,7 +40,7 @@ useEffect(() => {
 
   return (
     <div style={{ padding: "20px" }}>
-      <h1 style={{ textAlign: "center" }}>Global Crop Yields (2010–2030)</h1>
+      <h1 style={{ textAlign: "center" }}>Global Crop Yields (2010–2029)</h1>
             {/* Controls for crop + year at the very top */}
       <div style={{ display: "flex", gap: "20px", justifyContent: "center", marginBottom: "20px" }}>
 
@@ -81,6 +82,20 @@ useEffect(() => {
               <option value={8}>Top 8</option>
               <option value={9}>Top 9</option>
               <option value={10}>Top 10</option>
+            </select>
+          </div>
+          <div>
+            <label>Model: </label>
+            <select
+              value={selectedModel}
+              onChange={(e) => setSelectedModel(e.target.value)}
+            >
+              <option value="LSTM">LSTM</option>
+              <option value="LinearRegression">LinearRegression</option>
+              <option value="RandomForest">RandomForest</option>
+              <option value="LightGBM">LightGBM</option>
+              <option value="CatBoost">CatBoost</option>
+              <option value="XGB">XGB</option>
             </select>
           </div>
         <div id="country-box" style={{ position: "relative" }}>
@@ -152,6 +167,7 @@ useEffect(() => {
       <YieldMap
         crop={selectedCrop}
         year={selectedYear}
+        model={selectedModel}
       />
       {/* Row of charts under the map */}
       <div
