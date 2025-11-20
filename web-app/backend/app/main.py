@@ -118,7 +118,7 @@ def get_top_countries_predictions(crop: str, year: int, limit: int = 5, model: s
 
     return [
         {
-            "country": r[0],
+            "country": ("USA" if r[0] == "United States" else r[0]),
             "total_yield": float(r[1]),
         }
         for r in rows
@@ -146,7 +146,7 @@ def get_country_timeseries(country: str, crop: str, db: Session = Depends(get_db
     ]
 
 @app.get("/api/country_timeseries_predictions")
-def get_country_timeseries(country: str, crop: str, model: str="LSTM", db: Session = Depends(get_db)):
+def get_country_timeseries_predictions(country: str, crop: str, model: str="LSTM", db: Session = Depends(get_db)):
     """
     Returns time series yield for a specific country + crop.
     Includes historical + forecast if available.
@@ -162,7 +162,11 @@ def get_country_timeseries(country: str, crop: str, model: str="LSTM", db: Sessi
     rows = db.execute(query, {"country": country, "crop": crop, "model":model}).fetchall()
 
     return [
-        {"year": r[0], "total_yield": float(r[1])}
+        #{"year": r[0], "total_yield": float(r[1])}
+        {
+            "year": r[0],
+            "total_yield": float(r[1]),
+        }
         for r in rows
     ]
 
@@ -206,4 +210,44 @@ def get_all_countries(db: Session = Depends(get_db)):
 
     # Return as a Python list
     return [row[0] for row in rows]
+
+@app.get("/api/get_shap_values")
+def get_shap_values(crop:str,model:str,db: Session = Depends(get_db)):
+    """
+    Gets shap values for the ML models to demonstrate feature importance on crop predictions
+    """
+
+    query = text("""
+         SELECT model, crop, feature, mean_abs_shap, rnk
+        FROM (
+            SELECT 
+                model, 
+                crop, 
+                feature, 
+                mean_abs_shap,
+                row_number() OVER (
+                    PARTITION BY model, crop 
+                    ORDER BY mean_abs_shap DESC
+                ) AS rnk
+            FROM shap_values
+            WHERE crop = :crop AND model = :model
+        ) t
+        WHERE rnk <= 5
+        ORDER BY rnk;
+                 """)
+    
+    rows = db.execute(query, {"crop": crop, "model": model}).fetchall()
+
+    return [
+        {
+            "model": r[0],
+            "crop": r[1],
+            "feature": r[2],
+            "shap_value": r[3],
+            "rank": r[4],
+        }
+        for r in rows
+    ]
+
+
     

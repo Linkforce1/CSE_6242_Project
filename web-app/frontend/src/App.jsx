@@ -12,7 +12,7 @@ function App() {
   const [selectedCrop, setSelectedCrop] = useState("maize");
   const [selectedYear, setSelectedYear] = useState(2010);
   const [allCountries, setAllCountries] = useState([]);
-  const [selectedCountries, setSelectedCountries] = useState([]);
+  const [selectedCountries, setSelectedCountries] = useState(["USA","China","Brazil"]);
   const [barLimit, setBarLimit] = useState(5);
   // Toggle dropdown
 const [countryDropdownOpen, setCountryDropdownOpen] = useState(false);
@@ -187,8 +187,8 @@ useEffect(() => {
         </div>
 
         {/* RIGHT = Line chart */}
-        <div style={{ flex: 1 }}>
-          <h2 style={{ textAlign: "center" }}>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <h2 style={{ textAlign: "center", width: "100%" }}>
             Production Over Time — {selectedCountries.join(", ")}
           </h2>
           <LineChart

@@ -13,11 +13,17 @@ const LineChart = ({ crop, countries, model }) => {
       fetch(
         `http://localhost:8000/api/country_timeseries?country=${country}&crop=${crop}`
       ).then((res) => res.json());
-
-    const fetchPred = (country) =>
+    
+    /*const fetchPred = (country) => 
       fetch(
         `http://localhost:8000/api/country_timeseries_predictions?country=${country}&crop=${crop}&model=${model}`
-      ).then((res) => res.json());
+      ).then((res) => res.json());*/
+      const fetchPred = (country) => {
+        const apiCountry = country === "USA" ? "United States" : country;
+        return fetch(
+          `http://localhost:8000/api/country_timeseries_predictions?country=${apiCountry}&crop=${crop}&model=${model}`
+          ).then((res) => res.json());
+      }
 
     const responses = await Promise.all(
       countries.map(async (country) => {
@@ -82,8 +88,8 @@ const LineChart = ({ crop, countries, model }) => {
 
     const colors = d3.scaleOrdinal(d3.schemeSet2);
     series.forEach((s, i) => {
-  const hist = s.values.filter((d) => d.year <= 2020);
-  const pred = s.values.filter((d) => d.year > 2020);
+    const hist = s.values.filter((d) => d.year <= 2020);
+    const pred = s.values.filter((d) => d.year > 2020);
 
   const line = d3.line()
     .x((d) => x(d.year))
@@ -112,11 +118,53 @@ const LineChart = ({ crop, countries, model }) => {
   }
 });
 
-      
-      
   }, [series]);
 
-  return <svg ref={svgRef}></svg>;
+  //return <svg ref={svgRef}></svg>;
+    return (
+    <div style={{display:"flex",alignItems:"flex-start",gap:"100px"}}>
+      <svg ref={svgRef}></svg>
+
+      <div style={{ marginTop: "10px", fontSize: "14px" }}>
+
+        {/* Historical line */}
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <svg width="40" height="10">
+            <line x1="0" y1="5" x2="40" y2="5" stroke="black" strokeWidth="3" />
+          </svg>
+          Historical Yield
+        </div>
+
+        {/* Predicted line */}
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <svg width="40" height="10">
+            <line
+              x1="0"
+              y1="5"
+              x2="40"
+              y2="5"
+              stroke="black"
+              strokeWidth="3"
+              strokeDasharray="6 4"
+            />
+          </svg>
+          Predicted Yield
+        </div>
+
+        {/* Country colors */}
+        <div style={{ marginTop: "6px" }}>
+          {series.map((s, i) => (
+            <div key={s.country} style={{ display: "flex", alignItems: "center", gap: "20px" }}>
+              <svg width="20" height="10">
+                <rect width="20" height="10" fill={d3.schemeSet2[i]} />
+              </svg>
+              {s.country}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export default LineChart;
