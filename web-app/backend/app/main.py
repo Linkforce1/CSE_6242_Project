@@ -9,7 +9,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[os.getenv("CORS_ORIGIN", "*")],
+    allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -51,25 +51,6 @@ def get_all_points(db: Session = Depends(get_db)):
             "lat": r[2],
             "lon": r[3],
             "yield": r[4],
-        }
-        for r in rows
-    ]
-
-@app.get("/api/yield_points")
-def get_yield_points(crop: str, year: int, db: Session = Depends(get_db)):
-    query = text("""
-        SELECT lat, lon, yield
-        FROM crop_climate_combined_idw_bilinear_web_app
-        WHERE crop = :crop AND year = :year
-    """)
-
-    rows = db.execute(query, {"crop": crop, "year": year}).fetchall()
-
-    return [
-        {
-            "lat": r[0],
-            "lon": r[1],
-            "yield": r[2],
         }
         for r in rows
     ]
