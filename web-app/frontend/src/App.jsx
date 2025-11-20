@@ -183,7 +183,7 @@ useEffect(() => {
           <h2 style={{ textAlign: "center" }}>
             Top Countries — {selectedCrop} ({selectedYear})
           </h2>
-          <BarChart crop={selectedCrop} year={selectedYear} limit={barLimit} />
+          <BarChart crop={selectedCrop} year={selectedYear} limit={barLimit} model={selectedModel}/>
         </div>
 
         {/* RIGHT = Line chart */}
@@ -194,6 +194,7 @@ useEffect(() => {
           <LineChart
             crop={selectedCrop}
             countries={selectedCountries}
+            model={selectedModel}
           />
         </div>
       </div>

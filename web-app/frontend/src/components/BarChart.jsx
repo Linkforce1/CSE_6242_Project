@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import * as d3 from "d3";
 
-const BarChart = ({ crop, year, limit}) => {
+const BarChart = ({ crop, year, limit, model}) => {
   const svgRef = useRef();
 
   useEffect(() => {
@@ -12,12 +12,12 @@ const BarChart = ({ crop, year, limit}) => {
     if (year <= 2020) {
       url = `http://localhost:8000/api/top_countries?crop=${crop}&year=${year}&limit=${limit}`;
     } else {
-      url = `http://localhost:8000/api/top_countries_predictions?crop=${crop}&year=${year}&limit=${limit}`;
+      url = `http://localhost:8000/api/top_countries_predictions?crop=${crop}&year=${year}&limit=${limit}&model=${model}`;
     }
     fetch(url)
       .then((res) => res.json())
       .then((data) => renderChart(data));
-  }, [crop, year, limit]);
+  }, [crop, year, limit, model]);
 
   function renderChart(data) {
     const width = 600;

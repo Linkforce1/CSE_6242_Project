@@ -100,7 +100,7 @@ def get_top_countries(crop: str, year: int, limit: int = 5, db: Session = Depend
     ]
 
 @app.get("/api/top_countries_predictions")
-def get_top_countries_predictions(crop: str, year: int, limit: int = 5, db: Session = Depends(get_db)):
+def get_top_countries_predictions(crop: str, year: int, limit: int = 5, model: str="LSTM", db: Session = Depends(get_db)):
     """
     Returns the top N countries by total predicted yield for a given crop + year 
     from future predictions table.
@@ -108,13 +108,13 @@ def get_top_countries_predictions(crop: str, year: int, limit: int = 5, db: Sess
     query = text("""
         SELECT country_name, sum(prediction) as total_yield
         FROM crop_yield_predictions_w_ctry
-        WHERE crop = :crop AND year = :year AND TRIM(country_name) <> ''
+        WHERE crop = :crop AND year = :year AND TRIM(country_name) <> '' AND model= :model
         GROUP BY country_name
         ORDER BY total_yield DESC
         LIMIT :limit
     """)
 
-    rows = db.execute(query, {"crop": crop, "year": year, "limit": limit}).fetchall()
+    rows = db.execute(query, {"crop": crop, "year": year, "limit": limit, "model":model}).fetchall()
 
     return [
         {
@@ -145,8 +145,29 @@ def get_country_timeseries(country: str, crop: str, db: Session = Depends(get_db
         for r in rows
     ]
 
+@app.get("/api/country_timeseries_predictions")
+def get_country_timeseries(country: str, crop: str, model: str="LSTM", db: Session = Depends(get_db)):
+    """
+    Returns time series yield for a specific country + crop.
+    Includes historical + forecast if available.
+    """
+    query = text("""
+        SELECT year, sum(prediction) as total_yield
+        FROM crop_yield_predictions_w_ctry
+        WHERE country_name = :country AND crop = :crop AND year>2020 AND model= :model
+        GROUP BY year
+        ORDER BY year ASC
+    """)
+
+    rows = db.execute(query, {"country": country, "crop": crop, "model":model}).fetchall()
+
+    return [
+        {"year": r[0], "total_yield": float(r[1])}
+        for r in rows
+    ]
+
 @app.get("/api/model_results")
-def get_model_results(crop: str ,db: Session = Depends(get_db)):
+def get_model_results(crop: str, model:str="LSTM" ,db: Session = Depends(get_db)):
     """
     Returns model prediction results for forecasted crop yields from 2021-2030
     given a particular crop and model. Model is defaulted to the Deep Learning 

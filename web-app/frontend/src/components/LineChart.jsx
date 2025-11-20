@@ -1,30 +1,48 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 
-const LineChart = ({ crop, countries }) => {
+const LineChart = ({ crop, countries, model }) => {
   const svgRef = useRef();
   const [series, setSeries] = useState([]);
 
   useEffect(() => {
-    if (!countries || countries.length === 0) return;
+  if (!countries || countries.length === 0) return;
 
-    Promise.all(
-      countries.map((country) =>
-        fetch(
-          `http://localhost:8000/api/country_timeseries?country=${country}&crop=${crop}`
-        ).then((res) => res.json())
-      )
-    ).then((allData) => {
-      const formatted = allData.map((arr, i) => ({
-        country: countries[i],
-        values: arr,
-      }));
-      console.log("📌 Raw API responses:", allData);
-    console.log("📌 Formatted line series:", formatted);
+  async function fetchSeries() {
+    const fetchHist = (country) =>
+      fetch(
+        `http://localhost:8000/api/country_timeseries?country=${country}&crop=${crop}`
+      ).then((res) => res.json());
 
-      setSeries(formatted);
-    });
-  }, [crop, countries]);
+    const fetchPred = (country) =>
+      fetch(
+        `http://localhost:8000/api/country_timeseries_predictions?country=${country}&crop=${crop}&model=${model}`
+      ).then((res) => res.json());
+
+    const responses = await Promise.all(
+      countries.map(async (country) => {
+        // Fetch both in parallel
+        const [hist, pred] = await Promise.all([
+          fetchHist(country),
+          fetchPred(country),
+        ]);
+
+        // Merge & sort
+        const combined = [...hist, ...pred].sort((a, b) => a.year - b.year);
+
+        return {
+          country: country,
+          values: combined,
+        };
+      })
+    );
+
+    console.log("Merged time series:", responses);
+    setSeries(responses);
+  }
+
+  fetchSeries();
+}, [crop, countries, model]);
 
   useEffect(() => {
     if (series.length === 0) return;
@@ -63,22 +81,39 @@ const LineChart = ({ crop, countries }) => {
       .call(d3.axisLeft(y));
 
     const colors = d3.scaleOrdinal(d3.schemeSet2);
-
-    // Draw line per country
     series.forEach((s, i) => {
-      const line = d3
-        .line()
-        .x((d) => x(d.year))
-        .y((d) => y(d.total_yield));
+  const hist = s.values.filter((d) => d.year <= 2020);
+  const pred = s.values.filter((d) => d.year > 2020);
 
-      svg
-        .append("path")
-        .datum(s.values)
-        .attr("fill", "none")
-        .attr("stroke", colors(i))
-        .attr("stroke-width", 2)
-        .attr("d", line);
-    });
+  const line = d3.line()
+    .x((d) => x(d.year))
+    .y((d) => y(d.total_yield))
+    .curve(d3.curveMonotoneX);
+
+  // Only draw historical if data exists
+  if (hist.length > 0) {
+    svg.append("path")
+      .datum(hist)
+      .attr("fill", "none")
+      .attr("stroke", colors(i))
+      .attr("stroke-width", 3)
+      .attr("d", line);
+  }
+
+  // Only draw predicted if data exists
+  if (pred.length > 0) {
+    svg.append("path")
+      .datum(pred)
+      .attr("fill", "none")
+      .attr("stroke", colors(i))
+      .attr("stroke-width", 3)
+      .attr("stroke-dasharray", "6 4")
+      .attr("d", line);
+  }
+});
+
+      
+      
   }, [series]);
 
   return <svg ref={svgRef}></svg>;
