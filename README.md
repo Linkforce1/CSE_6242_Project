@@ -36,7 +36,9 @@ To run the entire application the following software and resources must be downl
     To verify a connection to the database, you may do this through your choice of database GUI application or you may do so through the terminal/command line. We highly recommend using DBeaver as a GUI application to verify connection to the database (Download instructions can be found here: https://dbeaver.io/download/)
 
     If you choose to connect through the terminal/command line, please make sure postgresql-client is installed (The command to install is: sudo apt install postgresql-client). Once it is installed you may connect using the following command: 
-    psql -h <db-endpoint> -p <port-number> -d <db-name> -U <username> -W
+    psql -h [DB-ENDPOINT] -p [PORT] -d [DB-NAME] -U [USERNAME] -W
+
+    You should be prompted to put a password. Use the password listed above.
 
 
 # Application Setup Instructions
