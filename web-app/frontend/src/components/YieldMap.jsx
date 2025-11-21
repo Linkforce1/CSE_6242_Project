@@ -4,8 +4,7 @@ import { geoRobinson } from "d3-geo-projection";
 
 export default function YieldMap({crop, year, model}) {
   const svgRef = useRef();
-  //const [year, setYear] = useState(2010);
-  //const [crop, setCrop] = useState("maize");
+  const canvasRef = useRef();
   const [allPointData, setAllPointData] = useState([]);
   const [pointData, setPointData] = useState([]);
 
@@ -15,10 +14,10 @@ export default function YieldMap({crop, year, model}) {
   useEffect(() => {
   async function fetchAll() {
     try {
-      const res = await fetch("http://localhost:8000/api/yield_points_all"); 
+      //const res = await fetch("http://localhost:8000/api/yield_points_all"); 
       // <-- NEW endpoint that returns ALL crop+year yield points
-      const data = await res.json();
-
+      //const data = await res.json();
+      const data = await fetch("/data/yield_points_all.json").then(res => res.json());
       console.log("Fetched ALL data:", data.length);
       setAllPointData(data);
     } catch (err) {
@@ -83,6 +82,7 @@ const baseProjection = geoRobinson()
   .scale(172)
   .translate([width / 2.3, height / 1.6]);
 
+  const projection = baseProjection
   // -------------------------------
 // 3. Draw static basemap
 // -------------------------------
@@ -91,7 +91,6 @@ useEffect(() => {
   //const width = 960;
   //const height = 500;
   const svg = d3.select(svgRef.current);
-  const projection = baseProjection
   const path = d3.geoPath().projection(projection);
   // Load GEOJSON 
   d3.json("/data/world_countries.json").then((geoData) => {
@@ -102,20 +101,81 @@ useEffect(() => {
       .data(geoData.features)
       .join("path")
       .attr("d", path)
-      .attr("fill", "#f3f4f6")
+      .attr("fill", "none")
+      .attr("stroke", "#171717ff")
+      .attr("stroke-width", 0.7);
+
+    const defs = svg.append("defs");
+
+    // Create a clipping path
+    defs.append("clipPath")
+      .attr("id", "map-clip")
+      .selectAll("path")
+      .data(geoData.features)
+      .join("path")
+      .attr("d", path);
+      /*.attr("fill", "#f3f4f6")
       .attr("stroke", "#6b7280")
       .attr("stroke-width", 0.7)
-      .attr("shape-rendering", "crispEdges");  ;
+      .attr("shape-rendering", "crispEdges");  ;*/
 
     // Create layer for dynamic points
     svg.append("g").attr("class", "points-layer");
   });
 }, []); 
 
+// -----------------------------------------
+  // Canvas Kernel Density Heatmap
+  // -----------------------------------------
+  useEffect(() => {
+    if (!pointData.length) return;
+
+    const canvas = canvasRef.current;
+    if (!canvas) {
+    console.warn("Canvas not mounted yet");
+    return;
+  }
+
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, width, height);
+
+    // Project points → pixel coords
+    const projected = pointData.map((d) => {
+      const [x, y] = projection([d.lon, d.lat]);
+      return { x, y, value: d.yield };
+    });
+
+    // Build intensity pixels
+    const density = d3.contourDensity()
+      .x((d) => d.x)
+      .y((d) => d.y)
+      .size([width, height])
+      .bandwidth(4)  // controls smoothing
+      (projected);
+
+    // Custom Yellow → Green color scale
+    const colorScale = d3
+      .scaleSequential()
+      .domain([0, d3.max(density, (d) => d.value)])
+      .interpolator(d3.interpolateYlGn);
+
+    ctx.globalAlpha = 0.8; 
+    // Draw contours
+    density.forEach((contour) => {
+      ctx.beginPath();
+      d3.geoPath(null, ctx)(contour);
+      ctx.fillStyle = colorScale(contour.value);
+      ctx.fill();
+    });
+
+
+
+  }, [pointData, crop, year]);
+
 // -------------------------------
   // 4. Draw rectangle-based heatmap
   // -------------------------------
-useEffect(() => {
+/*useEffect(() => {
   if (!pointData || pointData.length === 0) return;
 
   const svg = d3.select(svgRef.current);
@@ -160,211 +220,42 @@ useEffect(() => {
 
   pointsLayer.raise();
 
-}, [pointData, crop, year]);
+}, [pointData, crop, year]);*/
 
 
   return (
-    <svg ref={svgRef} width={960} height={500}></svg>
-    /*<div style={{ textAlign: "center" }}>
-      <div style={{ marginBottom: "10px" }}>
-        <label>
-          Crop:
-          <select value={crop} onChange={(e) => setCrop(e.target.value)}>
-            <option value="maize">Maize</option>
-            <option value="wheat">Wheat</option>
-            <option value="rice">Rice</option>
-            <option value="soybean">Soybean</option>
-          </select>
-        </label>
-        <label style={{ marginLeft: "20px" }}>
-          Year:
-          <input
-            type="range"
-            min="2010"
-            max="2030"
-            value={year}
-            onChange={(e) => setYear(+e.target.value)}
-          />
-          <span>{year}</span>
-        </label>
-      </div>
-      <svg ref={svgRef} width={960} height={500}></svg>
-    </div>*/
+    //<svg ref={svgRef} width={960} height={500}></svg>
+      <div style={{ position: "relative", width, height }}>
+
+    <svg
+    ref={svgRef}
+    width={width}
+    height={height}
+    style={{ position: "absolute", top: 0, left: 0, pointerEvents: "none" }}
+  >
+    <foreignObject
+      width={width}
+      height={height}
+      clipPath="url(#map-clip)"  
+    >
+      <canvas
+        ref={canvasRef}
+        width={width}
+        height={height}
+        style={{ width: "100%", height: "100%" }}
+      />
+    </foreignObject>
+  </svg>
+
+  <svg
+    width={width}
+    height={height}
+    style={{ position: "absolute", top: 0, left: 0, pointerEvents: "none" }}
+  >
+
+  </svg>
+  </div>
   );
 }
 
-// useEffect(() => {
-//   async function fetchPoints() {
-//     try {
-//       const url = `http://localhost:8000/api/yield_points?crop=${crop}&year=${year}`;
-//       console.log("Fetching:", url);
-
-//       const res = await fetch(url);
-//       const data = await res.json();
-
-//       console.log("Received pointData:", data);
-//       console.log("Number of points:", data.length);
-
-//       setPointData(data);
-//     } catch (err) {
-//       console.error("Error fetching point data:", err);
-//     }
-//   }
-
-//   fetchPoints();
-// }, [crop, year]);
-
-// useEffect(() => {
-//   const width = 960;
-//   const height = 500;
-//   const svg = d3.select(svgRef.current);
-//   svg.selectAll("*").remove();
-
-//   const projection = d3
-//     .geoNaturalEarth1()
-//     .scale(160)
-//     .translate([width / 2, height / 1.8]);
-
-//   const path = d3.geoPath().projection(projection);
-//   // -----------------------------
-//   // 1. LOAD WORLD MAP (GEOJSON)
-//   // -----------------------------
-//   d3.json("/data/world_countries.json").then((geoData) => {
-//     // Draw simple, light-grey countries
-//     svg
-//       .selectAll(".country")
-//       .data(geoData.features)
-//       .join("path")
-//       .attr("class", "country")
-//       .attr("d", path)
-//       .attr("fill", "#e5e7eb") // light grey
-//       .attr("stroke", "black")
-//       .attr("stroke-width", 0.7);
-
-//     // ---------------------------------------
-//     // 2. POINT-BASED COLOR SCALE (lat/lon)
-//     // ---------------------------------------
-//     const pointValues = pointData.map((d) => d.yield).filter((y) => y > 0);
-//     console.log("pointValues",pointValues)
-//     if (pointValues.length === 0) return;
-
-//     const lower = d3.quantile(pointValues, 0.02);
-//     const upper = d3.quantile(pointValues, 0.98);
-
-//     const color = d3.scaleSequentialLog()
-//       .domain([lower, upper])
-//       .interpolator(d3.interpolateYlOrRd);
-
-//     // -----------------------------
-//     // 3. DRAW LAT/LON YIELD POINTS
-//     // -----------------------------
-//     svg
-//       .selectAll(".yield-point")
-//       .data(pointData)
-//       .join("circle")
-//       .attr("class", "yield-point")
-//       .attr("cx", (d) => projection([d.lon, d.lat])[0])
-//       .attr("cy", (d) => projection([d.lon, d.lat])[1])
-//       .attr("r", 1.5)
-//       .attr("fill", (d) => color(d.yield))
-//       .attr("opacity", 0.7);
-//   });
-// }, [year, crop, pointData]);
-
-    // Load both geo and yield data
-    /*Promise.all([
-      d3.json("/data/world_countries.json"),
-      d3.csv("/data/country_crop_yield_aggregation.csv", d3.autoType),
-    ]).then(([geoData, yieldData]) => {
-      // Filter yield data for selected crop + year
-      const filtered = yieldData.filter(
-        (d) => d.crop === crop && d.year === year
-      );
-      console.log("Filtered data",filtered)
-
-      // Create lookup for yield by country code
-      const yieldMap = new Map(filtered.map((d) => [d.iso_a3, d.yield]));
-
-     // Compute quantile scale based on yield values
-    const yieldValues = filtered.map(d => d.yield).filter(y => y != null && y > 0);
-    console.log("Yield range:", d3.min(yieldValues), d3.max(yieldValues));
-    console.log("Yield values:",yieldValues)
-    const quantiles = [0.25, 0.5, 0.75, 0.9, 0.99].map(q => d3.quantile(yieldValues, q));
-    console.log("Quantiles:", quantiles);
-
-      // Optionally clip extreme outliers (top 2%)
-      const lower = d3.quantile(yieldValues, 0.02);
-      const upper = d3.quantile(yieldValues, 0.98);
-      console.log("99th percentile",d3.quantile(yieldValues,0.99))
-      console.log("95th percentile",d3.quantile(yieldValues,0.95))
-
-    const color = d3.scaleSequentialLog()
-    .domain([lower,upper]) 
-    .interpolator(d3.interpolateYlOrRd);
-
-      svg
-        .selectAll(".country")
-        .data(geoData.features)
-        .join("path")
-        .attr("class", "country")
-        .attr("d", path)
-        .attr("fill", (d) => {
-          const val = yieldMap.get(d.properties.ISO_A3);
-          return val != null ? color(val) : "#e5e7eb";
-        })
-        .attr("stroke", "black")
-        .attr("stroke-width", 0.8)
-        .on("mouseover", function (event, d) {
-          const val = yieldMap.get(d.properties.ISO_A3);
-          d3.select(this).attr("stroke-width", 1.5);
-          svg
-            .append("text")
-            .attr("id", "tooltip")
-            .attr("x", 10)
-            .attr("y", 25)
-            .text(`${d.properties.ADMIN}: ${val ? val.toFixed(2) : "N/A"}`)
-            .attr("font-size", 14);
-        })
-        .on("mouseout", function () {
-          d3.select(this).attr("stroke-width", 0.5);
-          svg.select("#tooltip").remove();
-        });
-
-      // Add color legend
-      const legendWidth = 200;
-      const legendHeight = 10;
-
-      const defs = svg.append("defs");
-      const linearGradient = defs
-        .append("linearGradient")
-        .attr("id", "legend-gradient");
-
-      linearGradient
-        .selectAll("stop")
-        .data(
-          d3.ticks(0, 1, 10).map((t) => ({
-            offset: `${t * 100}%`,
-            color: color(color.domain()[0] + t * (color.domain()[1] - color.domain()[0])),
-          }))
-        )
-        .join("stop")
-        .attr("offset", (d) => d.offset)
-        .attr("stop-color", (d) => d.color);
-
-      svg
-        .append("rect")
-        .attr("x", 20)
-        .attr("y", height - 30)
-        .attr("width", legendWidth)
-        .attr("height", legendHeight)
-        .style("fill", "url(#legend-gradient)");
-
-      svg
-        .append("text")
-        .attr("x", 20)
-        .attr("y", height - 35)
-        .attr("font-size", 12)
-        .text(`Yield (${crop}, ${year})`);
-    });
-  }, [year, crop]);*/
 

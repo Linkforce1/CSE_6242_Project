@@ -6,7 +6,10 @@ const LineChart = ({ crop, countries, model }) => {
   const [series, setSeries] = useState([]);
 
   useEffect(() => {
-  if (!countries || countries.length === 0) return;
+  if (!countries || countries.length === 0) {
+    setSeries([]);       
+    return;
+  }
 
   async function fetchSeries() {
     const fetchHist = (country) =>
@@ -14,10 +17,6 @@ const LineChart = ({ crop, countries, model }) => {
         `http://localhost:8000/api/country_timeseries?country=${country}&crop=${crop}`
       ).then((res) => res.json());
     
-    /*const fetchPred = (country) => 
-      fetch(
-        `http://localhost:8000/api/country_timeseries_predictions?country=${country}&crop=${crop}&model=${model}`
-      ).then((res) => res.json());*/
       const fetchPred = (country) => {
         const apiCountry = country === "USA" ? "United States" : country;
         return fetch(
@@ -51,15 +50,19 @@ const LineChart = ({ crop, countries, model }) => {
 }, [crop, countries, model]);
 
   useEffect(() => {
-    if (series.length === 0) return;
+    if (series.length === 0) {
+      d3.select(svgRef.current).selectAll("*").remove();
+      return
+    };
 
-    const width = 600;
-    const height = 350;
-    const margin = { top: 40, right: 30, bottom: 30, left: 50 };
+    const width = 650;
+    const height = 380;
+    const margin = {top: 40, right: 30, bottom: 50, left: 60};
 
     const svg = d3.select(svgRef.current);
     svg.selectAll("*").remove();
-    svg.attr("width", width).attr("height", height);
+    svg.attr("width", width).attr("height", height)
+    .attr('transform', `translate(-0,0)`);
 
     // Flatten all values for scales
     const allPoints = series.flatMap((s) => s.values);
@@ -75,16 +78,73 @@ const LineChart = ({ crop, countries, model }) => {
       .nice()
       .range([height - margin.bottom, margin.top]);
 
+        // ---------- Gridlines ----------
+    const grid = svg.append("g").attr("stroke", "#e5e7eb").attr("stroke-opacity", 0.7);
+
+    grid
+      .selectAll("line.vert")
+      .data(x.ticks(10))
+      .join("line")
+      .attr("x1", (d) => x(d))
+      .attr("x2", (d) => x(d))
+      .attr("y1", margin.top)
+      .attr("y2", height - margin.bottom);
+
+    grid
+      .selectAll("line.horz")
+      .data(y.ticks(6))
+      .join("line")
+      .attr("y1", (d) => y(d))
+      .attr("y2", (d) => y(d))
+      .attr("x1", margin.left)
+      .attr("x2", width - margin.right);
+    // Y-label
+    svg
+      .append("text")
+      .attr("transform", "rotate(-90)")
+      .attr("y", 11)
+      .attr("x", -height / 2)
+      .attr("text-anchor", "middle")
+      .attr("font-size", 14)
+      .attr("fill", "#333")
+      .text("Total Yield");
+
     // Axes
     svg
       .append("g")
       .attr("transform", `translate(0, ${height - margin.bottom})`)
-      .call(d3.axisBottom(x).ticks(10).tickFormat(d3.format("d")));
+      .call(d3.axisBottom(x).ticks(10).tickFormat(d3.format("d")))
+      .call((g) => g.selectAll("text").attr("font-size", 12).attr("fill", "#333"))
+      .call((g) => g.select(".domain").remove());
+
+    // X-label
+    svg.append("text")
+      .attr("x", width / 2)
+      .attr("y", height - 10)
+      .attr("text-anchor", "middle")
+      .attr("font-size", 14)
+      .attr("fill", "#333")
+      .text("Year");
 
     svg
       .append("g")
       .attr("transform", `translate(${margin.left}, 0)`)
-      .call(d3.axisLeft(y));
+      .call(d3.axisLeft(y))
+      .call((g) => g.select(".domain").remove())
+      .call((g) => g.selectAll("text").attr("font-size", 12).attr("fill", "#333"));
+
+       // ---------- Tooltip ----------
+    const tooltip = d3
+      .select("body")
+      .append("div")
+      .style("position", "absolute")
+      .style("padding", "6px 10px")
+      .style("background", "#1e293b")
+      .style("color", "white")
+      .style("border-radius", "6px")
+      .style("font-size", "12px")
+      .style("pointer-events", "none")
+      .style("opacity", 0);
 
     const colors = d3.scaleOrdinal(d3.schemeSet2);
     series.forEach((s, i) => {
@@ -116,6 +176,40 @@ const LineChart = ({ crop, countries, model }) => {
       .attr("stroke-dasharray", "6 4")
       .attr("d", line);
   }
+
+    // Bridge line between hist end and pred start
+  if (hist.length > 0 && pred.length > 0) {
+    const lastHist = hist[hist.length - 1];
+    const firstPred = pred[0];
+    svg.append("line")
+      .attr("x1", x(lastHist.year))
+      .attr("y1", y(lastHist.total_yield))
+      .attr("x2", x(firstPred.year))
+      .attr("y2", y(firstPred.total_yield))
+      .attr("stroke", colors(i))
+      .attr("stroke-width", 3)
+      .attr("stroke-dasharray", "6 4");
+  }
+
+  // Dots
+      svg
+        .selectAll(`.dot-${i}`)
+        .data(s.values)
+        .join("circle")
+        .attr("class", `dot-${i}`)
+        .attr("cx", (d) => x(d.year))
+        .attr("cy", (d) => y(d.total_yield))
+        .attr("r", 5)
+        .attr("fill", colors(i))
+        .on("mousemove", (event, d) => {
+          tooltip
+            .style("opacity", 1)
+            .html(`${s.country}<br/>${d.year}: ${d.total_yield}`)
+            .style("left", event.pageX + 15 + "px")
+            .style("top", event.pageY - 15 + "px");
+        })
+        .on("mouseleave", () => tooltip.style("opacity", 0));
+
 });
 
   }, [series]);
