@@ -24,7 +24,7 @@ const BarChart = ({ crop, year, limit, model}) => {
     
     const width = 600;
     const height = 350;
-    const margin = { top: 10, right: 60, bottom: 30, left: 60 };
+    const margin = { top: 10, right: 60, bottom: 50, left: 60 };
 
     const svg = d3.select(svgRef.current);
     svg.selectAll("*").remove();
@@ -61,32 +61,19 @@ const BarChart = ({ crop, year, limit, model}) => {
       .selectAll("text")
       .attr("fill", "black")
       .style("font-size", "12px");
+    
+      // X-Axis label
+      svg.append("text")
+        .attr("x", width / 2)
+        .attr("y", height)
+        .attr("text-anchor", "middle")
+        .attr("font-size", 14)
+        .attr("fill", "#333")
+        .text("Total Yield");
 
-    /*const x = d3.scaleBand()
-    .domain(data.map(d => d.country))
-    .range([margin.left, width - margin.right])
-    .padding(0.2)
-
-    const y = d3.scaleLinear()
-    .domain([0, d3.max(data, d => d.total_yield)])
-    .range([height - margin.bottom, margin.top]);*/
 
     const color = d3.scaleOrdinal(d3.schemeTableau10).domain(data.map(d => d.country));
 
-
-
-    // Axes
-   /* svg.append("g")
-    .attr("transform", `translate(0, ${height - margin.bottom})`)
-    .call(d3.axisBottom(x))
-    .selectAll("text")
-    .attr("transform", "rotate(-40)")
-    .style("text-anchor", "end");
-
-    svg
-      .append("g")
-      .attr("transform", `translate(${margin.left},0)`)
-      .call(d3.axisLeft(y).ticks(5));*/
     // Bars
     svg
       .append("g")

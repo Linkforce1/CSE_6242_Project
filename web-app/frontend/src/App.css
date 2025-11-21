@@ -6,7 +6,7 @@
 }
 
 .app-background {
-  background-color: #F2F8FF;   /* extracted from your image */
+  background-color: #f2f9ff;   /* extracted from your image */
   min-height: 100vh;
   padding: 0;
   margin: 0;
@@ -16,6 +16,7 @@
   width: 100%;
   margin: 0;
   padding: 0 20px;
+  /*background-color: rgba(102, 255, 0, 0.317);*/
 }
 
 .logo {

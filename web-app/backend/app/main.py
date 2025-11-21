@@ -218,12 +218,12 @@ def get_shap_values(crop:str,model:str,db: Session = Depends(get_db)):
     """
 
     query = text("""
-         SELECT model, crop, feature, mean_abs_shap, rnk
+         SELECT model, crop, feature_description, mean_abs_shap, rnk
         FROM (
             SELECT 
                 model, 
                 crop, 
-                feature, 
+                feature_description, 
                 mean_abs_shap,
                 row_number() OVER (
                     PARTITION BY model, crop 

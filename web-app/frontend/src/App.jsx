@@ -4,6 +4,7 @@ import './App.css'
 import YieldMap from "./components/YieldMap.jsx";
 import BarChart from "./components/BarChart.jsx";
 import LineChart from "./components/LineChart.jsx";
+import ShapBarChart from "./components/ShapBarChart";
 
 function App() {
   //const [count, setCount] = useState(0)
@@ -23,6 +24,7 @@ const cardStyle = {
     padding: "20px",
     boxShadow: "0 2px 10px rgba(0,0,0,0.1)",
     marginBottom: "25px",
+    border: "2px solid black"
   };
 
   useEffect(() => {
@@ -73,6 +75,7 @@ useEffect(() => {
           padding: "25px",
           boxShadow: "0 0 10px rgba(0,0,0,0.05)",
           marginBottom: "30px",
+          border: "2px solid black"
         }}
       >
         <div
@@ -363,6 +366,17 @@ useEffect(() => {
           <LineChart crop={selectedCrop} countries={selectedCountries} model={selectedModel}/>
         </div>
       </div>
+      {/* ------------------ CARD: FEATURE IMPORTANCE ------------------ */}
+        <div style={{ ...cardStyle, marginTop: "25px" }}>
+          <p style={{ textAlign: "left", marginBottom: "1px", color: "#333", fontWeight: 600 }}>
+            Top 5 Most Important Features
+          </p>
+          <p style={{ textAlign: "left", color: "#3d3d3dff" }}>
+            Based on SHAP values for model: {selectedModel}, crop: {selectedCrop}
+          </p>
+
+          <ShapBarChart crop={selectedCrop} model={selectedModel} />
+        </div>
     </div>
   
   )
