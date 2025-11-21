@@ -17,9 +17,9 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 # Copy and install dependencies
-COPY requirements.txt .
+COPY requirements_app.txt .
 RUN pip install --upgrade pip wheel setuptools && \
-    pip install --no-cache-dir -r requirements.txt && \
+    pip install --no-cache-dir -r requirements_app.txt && \
     pip install --no-cache-dir gunicorn uvicorn
 
 # Copy the app
