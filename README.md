@@ -6,7 +6,7 @@ To run the entire application the following software and resources must be downl
 1. Docker Desktop
     The backend (FastAPI + Uvicorn + Gunicorn) runs inside a Docker container to ensure consistent execution on all systems.
 	 - Download: https://www.docker.com/products/docker-desktop/
-	 - Have the Docker daemon running the backend container.
+	 - Have the Docker daemon running before starting the backend server.
     
 2. Node.js (v18+) and npm
     The frontend is a React + Vite application that runs via a local development server.
@@ -43,14 +43,16 @@ To run the entire application the following software and resources must be downl
 
 Once you have the required software downloaded and you have successfully connected to the database, then you are more than halfway completed. 
 
-Start by running the following docker commands in your terminal/commandline to get the backend server up and running in the following order
+Start by running the following docker commands in your terminal/command line to get the backend server up and running in the following order
 
 1. docker build -t fastapi-app .
 2. docker run -p 8000:8000 -e DATABASE_URL="postgresql+psycopg2://cse6242team:cse6242dva1014@cse6242db.ct4oiyksy2ip.us-east-2.rds.amazonaws.com:5432/postgres" fastapi-app
 
 The first command will build the docker image in your docker desktop and the second command will create the docker container that will run the backend server. You should be able to see this within your docker desktop
 
-Once the backend server is up and running, please move into the /frontend file directory. Here you will do run the command: npm run dev. The command will turn on the front end server and the visualization will be available at http://localhost:5173.
+Once the backend server is up and running, please move into the /frontend file directory. Here you will do run the command: npm run dev. 
+
+The command will turn on the front end server and the visualization will be available at http://localhost:5173.
 
 You now have access to the visualization!
 
