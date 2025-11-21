@@ -14,11 +14,15 @@ To run the entire application the following software and resources must be downl
     Download Node.js (includes npm):
     https://nodejs.org/en
 
-    You will use the following commands: 
-    npm install
 
 3. Amazon RDS Credentials
-    In order to run and interact with the application, you will need access to the database. We have set up the following read only credentials
+    IMPORTANT NOTE: In order to run and interact with the application, you will need access to the database. The application directly connects the RDS database in AWS. But in order to connect to the database, your IP must be whitelsited. Please reach out to nirmalfrancisxavier@gatech.edu (404-9343323) to get your IP whitelisted.
+
+
+### Optional: Checking database connectivity
+
+
+1. To verify a connection to the database, you may do this through your choice of database GUI application or you may do so through the terminal/command line. ** Please run the following steps only if you cannot connect the the database in the app** 
 
      - username: cse_6242_instructor
      - password: cse6242
@@ -30,10 +34,8 @@ To run the entire application the following software and resources must be downl
       - Db_name: postgres
       - user: (username listed above)
       - password: (password listed above)
-
-    IMPORTANT NOTE: In order to connect to the database, your IP must be whitelsited. Please reach out to nirmalfrancisxavier@gatech.edu to get your IP whitelisted.
-
-    To verify a connection to the database, you may do this through your choice of database GUI application or you may do so through the terminal/command line. We highly recommend using DBeaver as a GUI application to verify connection to the database (Download instructions can be found here: https://dbeaver.io/download/)
+    
+     We highly recommend using DBeaver as a GUI application to verify connection to the database (Download instructions can be found here: https://dbeaver.io/download/)
 
     If you choose to connect through the terminal/command line, please make sure postgresql-client is installed (The command to install is: sudo apt install postgresql-client). Once it is installed you may connect using the following command: 
     psql -h [DB-ENDPOINT] -p [PORT] -d [DB-NAME] -U [USERNAME] -W
@@ -52,7 +54,9 @@ Start by running the following docker commands in your terminal/command line to 
 
 The first command will build the docker image in your docker desktop and the second command will create the docker container that will run the backend server. You should be able to see this within your docker desktop
 
-Once the backend server is up and running, please move into the /frontend file directory. Here you will do run the command: npm run dev. 
+Once the backend server is up and running, please move into the web-app/frontend file directory. Here you will do run the following commands:
+1. npm install (this need to be run only once)
+2. npm run dev. 
 
 The command will turn on the front end server and the visualization will be available at http://localhost:5173.
 
