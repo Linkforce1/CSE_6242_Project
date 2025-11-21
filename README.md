@@ -6,7 +6,7 @@ To run the entire application the following software and resources must be downl
 1. Docker Desktop
     The backend (FastAPI + Uvicorn + Gunicorn) runs inside a Docker container to ensure consistent execution on all systems.
 	 - Download: https://www.docker.com/products/docker-desktop/
-	 - Start Docker before running the backend container.
+	 - Have the Docker daemon running the backend container.
     
 2. Node.js (v18+) and npm
     The frontend is a React + Vite application that runs via a local development server.
@@ -46,7 +46,7 @@ Once you have the required software downloaded and you have successfully connect
 Start by running the following docker commands in your terminal/commandline to get the backend server up and running in the following order
 
 1. docker build -t fastapi-app .
-2. docker run -p 8000:8000 \ -e DATABASE_URL="postgresql+psycopg2://cse6242team:cse6242dva1014@cse6242db.ct4oiyksy2ip.us-east-2.rds.amazonaws.com:5432/postgres" \ fastapi-app
+2. docker run -p 8000:8000 -e DATABASE_URL="postgresql+psycopg2://cse6242team:cse6242dva1014@cse6242db.ct4oiyksy2ip.us-east-2.rds.amazonaws.com:5432/postgres" fastapi-app
 
 The first command will build the docker image in your docker desktop and the second command will create the docker container that will run the backend server. You should be able to see this within your docker desktop
 
